@@ -528,6 +528,8 @@ Public Class FormMain
                         Select Case ShotPage
                             Case "Download" : PageChange(PageType.Download, PageSubType.DownloadInstall)
                             Case "DataPack" : PageChange(PageType.Download, PageSubType.DownloadDataPack)
+                            Case "Home" : PageChange(PageType.Home)
+                            Case "SetupUI" : PageChange(PageType.SetupUI)
                             Case "Link" : PageChange(PageType.Link)
                             Case "Setup" : PageChange(PageType.Setup)
                             Case "Select" : PageChange(PageType.InstanceSelect)
@@ -1351,33 +1353,41 @@ Public Class FormMain
         ''' </summary>
         Link = 2
         ''' <summary>
+        ''' 个性化。
+        ''' </summary>
+        SetupUI = 3
+        ''' <summary>
         ''' 设置。
         ''' </summary>
-        Setup = 3
+        Setup = 4
         ''' <summary>
         ''' 更多。
         ''' </summary>
-        Other = 4
+        Other = 5
         ''' <summary>
         ''' 版本选择。这是一个副页面。
         ''' </summary>
-        InstanceSelect = 5
+        InstanceSelect = 6
         ''' <summary>
         ''' 任务管理。这是一个副页面。
         ''' </summary>
-        TaskManager = 6
+        TaskManager = 7
         ''' <summary>
         ''' 版本设置。这是一个副页面。
         ''' </summary>
-        InstanceSetup = 7
+        InstanceSetup = 8
         ''' <summary>
         ''' 社区资源详情。这是一个副页面。
         ''' </summary>
-        ResourceDetail = 8
+        ResourceDetail = 9
         ''' <summary>
         ''' 帮助详情。这是一个副页面。
         ''' </summary>
-        HelpDetail = 9
+        HelpDetail = 10
+        ''' <summary>
+        ''' 主页（点标题栏 Logo 进入）。
+        ''' </summary>
+        Home = 11
     End Enum
     ''' <summary>
     ''' 次要页面种类。其数值必须与 StackPanel 中的下标一致。
@@ -1521,7 +1531,10 @@ Public Class FormMain
             '切换到主页面
             PageChangeExit()
             IsChangingPage = True '防止下面的勾选直接触发了 PageChangeActual
-            CType(PanTitleSelect.Children(Stack), MyRadioButton).SetChecked(True, True, PageNameGet(PageCurrent) = "")
+            'PCLPE：主页等没有对应顶栏按钮的页面，跳过勾选
+            If CInt(Stack.Page) < PanTitleSelect.Children.Count Then
+                CType(PanTitleSelect.Children(Stack), MyRadioButton).SetChecked(True, True, PageNameGet(PageCurrent) = "")
+            End If
             IsChangingPage = False
             Select Case Stack.Page
                 Case PageType.Download
@@ -1548,7 +1561,11 @@ Public Class FormMain
     ''' <summary>
     ''' 通过点击导航栏改变页面。
     ''' </summary>
-    Private Sub BtnTitleSelect_Click(sender As MyRadioButton, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check, BtnTitleSelect2.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check
+    'PCLPE：点标题栏 Logo 回主页
+    Private Sub RectHomeLogo_Click() Handles RectHomeLogo.MouseLeftButtonUp
+        PageChange(PageType.Home)
+    End Sub
+    Private Sub BtnTitleSelect_Click(sender As MyRadioButton, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check, BtnTitleSelect2.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check, BtnTitleSelect5.Check
         If IsChangingPage Then Return
         PageChangeActual(Val(sender.Tag))
     End Sub
@@ -1630,6 +1647,13 @@ Public Class FormMain
                 Case PageType.Link '联机
                     If FrmLinkMain Is Nothing Then FrmLinkMain = New PageLinkMain
                     PageChangeAnim(New MyPageLeft, FrmLinkMain)
+                Case PageType.Home '主页
+                    If FrmHome Is Nothing Then FrmHome = New PageHome
+                    PageChangeAnim(New MyPageLeft, FrmHome)
+                    FrmHome.RefreshList()
+                Case PageType.SetupUI '个性化
+                    If FrmSetupUI Is Nothing Then FrmSetupUI = New PageSetupUI
+                    PageChangeAnim(New MyPageLeft, FrmSetupUI)
                 Case PageType.Setup '设置
                     If FrmSetupLeft Is Nothing Then FrmSetupLeft = New PageSetupLeft
                     PageChangeAnim(FrmSetupLeft, FrmSetupLeft.PageGet(SubType))

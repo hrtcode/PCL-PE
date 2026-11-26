@@ -375,6 +375,7 @@ EndHint:
 
     '联机页面声明
     Public FrmLinkMain As PageLinkMain
+    Public FrmHome As PageHome
 
     '下载页面声明
     Public FrmDownloadLeft As PageDownloadLeft
