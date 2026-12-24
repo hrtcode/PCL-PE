@@ -290,4 +290,118 @@ Public Class PageLaunchRight
 
 #End Region
 
+#Region "快速启动（PCLPE）"
+
+    Private WithEvents QuickTimer As DispatcherTimer
+    Private QuickRetry As Integer = 0
+
+    Private Sub InitQuick() Handles Me.Loaded
+        RefreshQuick()
+        QuickTimer = New DispatcherTimer With {.Interval = New TimeSpan(0, 0, 0, 0, 700)}
+        QuickTimer.Start()
+    End Sub
+
+    Private Sub QuickTimer_Tick(sender As Object, e As EventArgs) Handles QuickTimer.Tick
+        QuickRetry += 1
+        Dim HasAny As Boolean = False
+        If McInstanceList IsNot Nothing Then
+            For Each Pair In McInstanceList
+                If Pair.Value IsNot Nothing AndAlso Pair.Value.Count > 0 Then HasAny = True : Exit For
+            Next
+        End If
+        If HasAny Then
+            QuickTimer.Stop()
+            RefreshQuick()
+        ElseIf QuickRetry >= 15 Then
+            QuickTimer.Stop()
+        ElseIf Not String.IsNullOrEmpty(McFolderSelected) Then
+            McInstanceListLoader.Start(McFolderSelected)
+        End If
+    End Sub
+
+    ''' <summary>
+    ''' 重新生成快速启动卡片。
+    ''' </summary>
+    Public Sub RefreshQuick()
+        Try
+            PanQuickInstances.Children.Clear()
+            Dim List As New List(Of McInstance)
+            If McInstanceList IsNot Nothing Then
+                For Each Pair In McInstanceList
+                    If Pair.Value Is Nothing Then Continue For
+                    For Each Inst In Pair.Value
+                        If Inst IsNot Nothing AndAlso Inst.State <> McInstance.McInstanceState.Error Then List.Add(Inst)
+                    Next
+                Next
+            End If
+            List = List.OrderByDescending(Function(i) i Is McInstanceSelected).ThenBy(Function(i) i.Name).ToList()
+            If List.Count = 0 Then
+                Dim Empty As New TextBlock With {.Text = "还没有安装任何 Minecraft 版本。去「下载」页装一个吧。",
+                    .FontSize = 13.5, .Opacity = 0.6, .Margin = New Thickness(0, 6, 0, 6), .TextWrapping = TextWrapping.Wrap}
+                Empty.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
+                PanQuickInstances.Children.Add(Empty)
+                Return
+            End If
+            For Each Inst In List
+                PanQuickInstances.Children.Add(BuildQuickRow(Inst))
+            Next
+        Catch ex As Exception
+            Logger.Warn(ex, "[QuickLaunch] 刷新快速启动失败")
+        End Try
+    End Sub
+
+    Private Function BuildQuickRow(Instance As McInstance) As UIElement
+        Dim RowBorder As New Border With {
+            .CornerRadius = New CornerRadius(8),
+            .Padding = New Thickness(12, 6, 12, 6),
+            .Margin = New Thickness(0, 3, 0, 3),
+            .Background = New SolidColorBrush(Color.FromArgb(10, 0, 0, 0))
+        }
+        Dim Row As New Grid
+        Row.ColumnDefinitions.Add(New ColumnDefinition With {.Width = New GridLength(1, GridUnitType.Star)})
+        Row.ColumnDefinitions.Add(New ColumnDefinition With {.Width = GridLength.Auto})
+        Row.ColumnDefinitions.Add(New ColumnDefinition With {.Width = GridLength.Auto})
+        RowBorder.Child = Row
+
+        Dim Info As New StackPanel With {.VerticalAlignment = VerticalAlignment.Center}
+        Dim NameText As New TextBlock With {.Text = Instance.Name, .FontSize = 14.5, .FontWeight = FontWeights.SemiBold, .TextTrimming = TextTrimming.CharacterEllipsis}
+        NameText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
+        Dim KindText As New TextBlock With {.Text = Instance.State.ToString(), .FontSize = 11, .Opacity = 0.6, .Margin = New Thickness(0, 1, 0, 0)}
+        KindText.SetResourceReference(TextBlock.ForegroundProperty, "ColorBrush1")
+        Info.Children.Add(NameText)
+        Info.Children.Add(KindText)
+        Grid.SetColumn(Info, 0)
+        Row.Children.Add(Info)
+
+        Dim BtnGo As New MyButton With {.Text = "启动", .Height = 30, .MinWidth = 70, .Margin = New Thickness(8, 0, 0, 0),
+            .ColorType = MyButton.ColorState.Highlight, .VerticalAlignment = VerticalAlignment.Center}
+        AddHandler BtnGo.Click, Sub() LaunchQuick(Instance)
+        Grid.SetColumn(BtnGo, 1)
+        Row.Children.Add(BtnGo)
+
+        Dim BtnCfg As New MyButton With {.Text = "设置", .Height = 30, .MinWidth = 70, .Margin = New Thickness(8, 0, 0, 0),
+            .VerticalAlignment = VerticalAlignment.Center}
+        AddHandler BtnCfg.Click,
+            Sub()
+                PageInstanceLeft.Instance = Instance
+                FrmMain.PageChange(FormMain.PageType.InstanceSetup, FormMain.PageSubType.InstanceOverall)
+            End Sub
+        Grid.SetColumn(BtnCfg, 2)
+        Row.Children.Add(BtnCfg)
+
+        Return RowBorder
+    End Function
+
+    Private Sub LaunchQuick(Instance As McInstance)
+        Try
+            McInstanceSelected = Instance
+            Logger.Info($"[QuickLaunch] 快速启动：{Instance.Name}")
+            McLaunchStart()
+        Catch ex As Exception
+            Logger.Error(ex, "[QuickLaunch] 启动失败", LogBehavior.Toast)
+        End Try
+    End Sub
+
+#End Region
+
 End Class

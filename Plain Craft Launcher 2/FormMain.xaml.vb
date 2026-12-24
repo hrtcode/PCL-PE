@@ -529,6 +529,7 @@ Public Class FormMain
                             Case "Download" : PageChange(PageType.Download, PageSubType.DownloadInstall)
                             Case "DataPack" : PageChange(PageType.Download, PageSubType.DownloadDataPack)
                             Case "Home" : PageChange(PageType.Home)
+                            Case "Launch" : PageChange(PageType.Launch)
                             Case "SetupUI" : PageChange(PageType.SetupUI)
                             Case "Link" : PageChange(PageType.Link)
                             Case "Setup" : PageChange(PageType.Setup)
@@ -1563,7 +1564,7 @@ Public Class FormMain
     ''' </summary>
     'PCLPE：点标题栏 Logo 回主页
     Private Sub RectHomeLogo_Click() Handles RectHomeLogo.MouseLeftButtonUp
-        PageChange(PageType.Home)
+        PageChange(PageType.Launch)
     End Sub
     Private Sub BtnTitleSelect_Click(sender As MyRadioButton, raiseByMouse As Boolean) Handles BtnTitleSelect0.Check, BtnTitleSelect1.Check, BtnTitleSelect2.Check, BtnTitleSelect3.Check, BtnTitleSelect4.Check, BtnTitleSelect5.Check
         If IsChangingPage Then Return
